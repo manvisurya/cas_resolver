@@ -1,4 +1,7 @@
-"""Pipeline: To enrich CSVs with CAS numbers."""
+"""Pipeline: read CSVs of chemical names, resolve to CAS, write enriched CSVs."""
+
+
+
 from __future__ import annotations
 
 import logging
@@ -18,10 +21,13 @@ def _process_file(
     cache: dict[str, Resolution],
     session: requests.Session,
 ) -> None:
-
+    """Resolve every name in one CSV; write enriched CSV to output_dir."""
     logger.info("Processing %s", path.name)
 
     df = pd.read_csv(path, dtype=str, keep_default_na=False)
+    if df.empty:
+        logger.warning("Input file %s is empty; skipping.", path.name)
+        return
 
     name_col = df.columns[0]
 
@@ -40,11 +46,19 @@ def _process_file(
 
 
 def process_directory(input_dir: Path, output_dir: Path) -> None:
+    """Resolve every CSV in input_dir; write same-named files to output_dir."""
+    if not input_dir.exists():
+        raise FileNotFoundError(f"Input directory does not exist: {input_dir}")
 
     output_dir.mkdir(parents=True, exist_ok=True)
     logger.info("Output directory ready: %s", output_dir.resolve())
 
     csv_paths = sorted(input_dir.glob("*.csv"))
+    if not csv_paths:
+        logger.warning(
+            "No *.csv files found in %s — nothing to do.", input_dir.resolve()
+        )
+        return
 
     logger.info("Found %d input file(s) in %s", len(csv_paths), input_dir.resolve())
 

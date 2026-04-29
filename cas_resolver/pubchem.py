@@ -122,27 +122,3 @@ def resolve(name: str, session: requests.Session | None = None) -> Resolution:
             note=f"matched {len(found)} CAS: {', '.join(found)}",
         )
     return Resolution(name=name, cas=found[0], status="found")
-
-
-if __name__ == "__main__":
-    logging.basicConfig(
-        level=logging.INFO,
-        format="%(levelname)s %(name)s: %(message)s",
-    )
-
-    test_names = [
-        "Acetone",            
-        "Toluene",            
-        "m-cresol",           
-        "Cresol",             
-        "Sodium bicarbonate", 
-        "asdfghjkl",          
-        "  Acetone  ",        
-        "",                   
-    ]
-    with requests.Session() as session:
-        for name in test_names:
-            result = resolve(name, session=session)
-            print(f"{name!r:25s} → status={result.status:10s} cas={result.cas}")
-            if result.note:
-                print(f"{'':25s}   note: {result.note}")
